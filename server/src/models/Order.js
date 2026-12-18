@@ -58,14 +58,7 @@ const orderSchema = new mongoose.Schema({
   advancePaid: {
     type: Number,
     min: 0,
-    default: 0,
-    validate: {
-      validator: function (value) {
-        // advancePaid must not be more than totalAmount.
-        return value <= this.totalAmount;
-      },
-      message: 'advancePaid cannot exceed totalAmount'
-    }
+    default: 0
   },
   notes: {
     type: String,
@@ -75,6 +68,15 @@ const orderSchema = new mongoose.Schema({
   timestamps: true,
   toJSON: { virtuals: true },
   toObject: { virtuals: true }
+});
+
+// Enforce advancePaid <= totalAmount on EVERY save (schema level, not duplicated in controllers).
+// Rule: the advance can never be more than the total, checked on every save.
+// invalidate() makes a normal validation error, so the API returns 400.
+orderSchema.pre('validate', function () {
+  if (this.advancePaid > this.totalAmount) {
+    this.invalidate('advancePaid', 'advancePaid cannot exceed totalAmount');
+  }
 });
 
 // balance: totalAmount - advancePaid (read-only virtual).

@@ -105,7 +105,7 @@ const updateOrder = async (req, res, next) => {
 
 // PATCH /api/orders/:id/status
 // Update status to exactly the next step in Received -> In Progress -> Ready -> Delivered.
-// Returns 400 with a clear message if the transition is invalid.
+// Returns 400 with a clear message if the transition is invalid or the order is already at its final state.
 const updateStatus = async (req, res, next) => {
   try {
     const { status } = req.body;
@@ -118,12 +118,19 @@ const updateStatus = async (req, res, next) => {
       return res.status(404).json({ message: 'Order not found' });
     }
 
+    // An order already in 'Delivered' cannot be re-statused; reject explicitly.
+    if (order.status === 'Delivered') {
+      return res.status(400).json({ message: 'Order is already Delivered' });
+    }
+
     const currentIdx = STATUS_ORDER.indexOf(order.status);
     const nextIdx = STATUS_ORDER.indexOf(status);
 
     // Must be a valid status and exactly one step forward
     if (nextIdx === -1 || nextIdx !== currentIdx + 1) {
-      return res.status(400).json({ message: `Status must move from ${order.status} to ${STATUS_ORDER[currentIdx + 1]}` });
+      return res.status(400).json({
+        message: `Status must move from ${order.status} to ${STATUS_ORDER[currentIdx + 1]}`
+      });
     }
 
     order.status = status;
