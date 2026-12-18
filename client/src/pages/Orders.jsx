@@ -2,17 +2,33 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import api, { errorMessage } from '../api/client';
 import OrderCard from '../components/OrderCard';
+import StatsBar from '../components/StatsBar';
 import { STATUSES } from '../utils/format';
 
 export default function Orders() {
   const [orders, setOrders] = useState([]);
+  const [allOrders, setAllOrders] = useState([]); // unfiltered list, used only for the summary cards
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [reload, setReload] = useState(0); // change this number to fetch the list again
+  const [reload, setReload] = useState(0); // change this number to fetch the lists again
 
-  // Fetch whenever the search, filter or reload counter changes.
+  // Summary numbers: fetch every order, whatever the search or filter says
+  useEffect(() => {
+    let ignore = false;
+    api
+      .get('/orders')
+      .then(({ data }) => {
+        if (!ignore) setAllOrders(data);
+      })
+      .catch(() => {});
+    return () => {
+      ignore = true;
+    };
+  }, [reload]);
+
+  // The visible list: fetch when the search, filter or reload counter changes.
   // The 300 ms delay waits for the user to stop typing before calling the API.
   useEffect(() => {
     let ignore = false;
@@ -58,12 +74,16 @@ export default function Orders() {
     }
   };
 
+  const filtering = Boolean(search.trim() || status);
+
   return (
     <div>
       <div className="page-head">
-        <h1>Orders</h1>
+        <h1>Your Orders</h1>
         <Link className="btn" to="/orders/new">+ New order</Link>
       </div>
+
+      <StatsBar orders={allOrders} />
 
       <div className="toolbar">
         <input
@@ -80,14 +100,29 @@ export default function Orders() {
       </div>
 
       {error && <p className="error">{error}</p>}
-      {loading && <p className="muted">Loading orders...</p>}
+
+      {/* Shimmering placeholders while the first load is in progress */}
+      {loading && orders.length === 0 && (
+        <div className="grid">
+          {[1, 2, 3].map((n) => <div key={n} className="skeleton" />)}
+        </div>
+      )}
+
       {!loading && !error && orders.length === 0 && (
-        <p className="muted">No orders found. Add your first order.</p>
+        <div className="empty">
+          <span className="empty-icon">🧵</span>
+          <h3>{filtering ? 'No orders match' : 'No orders yet'}</h3>
+          <p className="muted">
+            {filtering
+              ? 'Try a different name, phone number or status.'
+              : 'Add your first order and track it stitch by stitch.'}
+          </p>
+        </div>
       )}
 
       <div className="grid">
-        {orders.map((order) => (
-          <OrderCard key={order._id} order={order} onAdvance={handleAdvance} onDelete={handleDelete} />
+        {orders.map((order, i) => (
+          <OrderCard key={order._id} order={order} index={i} onAdvance={handleAdvance} onDelete={handleDelete} />
         ))}
       </div>
     </div>

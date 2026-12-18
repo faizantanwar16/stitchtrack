@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { errorMessage } from '../api/client';
-
+import AuthShell from '../components/AuthShell';
 export default function Register() {
   const { register } = useAuth();
   const navigate = useNavigate();
@@ -26,9 +26,8 @@ export default function Register() {
     }
   };
 
-  return (
-    <div className="auth-card">
-      <h1>Create account</h1>
+    return (
+    <AuthShell title="Create your account">
       {error && <p className="error">{error}</p>}
       <form onSubmit={handleSubmit}>
         <label>
@@ -48,6 +47,6 @@ export default function Register() {
         </button>
       </form>
       <p>Already have an account? <Link to="/login">Log in</Link></p>
-    </div>
+    </AuthShell>
   );
 }
